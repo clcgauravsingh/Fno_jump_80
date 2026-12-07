@@ -7,11 +7,11 @@ import requests
 import pandas as pd
 
 URL = "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{d}_F_0000.csv.zip"
-MIN_DIST = 0.07    # strike must be at least 7% away from spot (CE above, PE below)
+MIN_DIST = 0.05    # strike must be at least 5% away from spot (CE above, PE below)
 STRIKE_STEP = 50   # only strikes that are multiples of 50 (so 100s included); None = all strikes
 MAX_DIST = None    # optional cap, e.g. 0.20 for max 20% away; None = no cap
 JUMP = 1.80        # weekly low x 1.80 (lower limit)
-MAX_JUMP = 2.50    # weekly low x 2.50: at/above this -> separate "ABOVE 2.5" section
+MAX_JUMP = 3.0    # weekly low x 3.0: at/above this -> separate "ABOVE 2.5" section
 LOOKBACK = 5       # sessions = "weekly"
 MIN_LOW = 1.0      # ignore junk premiums (weekly low < Rs 1)
 MIN_VOL = 50       # min contracts traded today
