@@ -1,5 +1,5 @@
 """FNO-Jump80: EOD scan of F&O stock options (NSE Bhavcopy).
-Alert when an OTM option (CE/PE, within +-5% of spot) has traded at
+Alert when an OTM option (CE/PE, strike at least 10% away from spot) has traded at
 >= 1.80 x its weekly low (last 5 sessions); >= 2.50 x goes in a separate 'ABOVE 2.5' section -> premium jumped ~80%+.
 """
 import os, io, json, sys, zipfile, datetime as dt
@@ -7,7 +7,8 @@ import requests
 import pandas as pd
 
 URL = "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{d}_F_0000.csv.zip"
-BAND = 0.05        # spot +-5%
+MIN_DIST = 0.10    # strike must be at least 10% away from spot (CE above, PE below)
+MAX_DIST = None    # optional cap, e.g. 0.20 for max 20% away; None = no cap
 JUMP = 1.80        # weekly low x 1.80 (lower limit)
 MAX_JUMP = 2.50    # weekly low x 2.50: at/above this -> separate "ABOVE 2.5" section
 LOOKBACK = 5       # sessions = "weekly"
@@ -55,8 +56,12 @@ def scan(frames):
     t = frames[-1].copy()
     t = t[t["XpryDt"] == t.groupby("TckrSymb")["XpryDt"].transform("min")]  # near expiry
     s = t["UndrlygPric"]
-    ce = (t["OptnTp"] == "CE") & (t["StrkPric"] > s) & (t["StrkPric"] <= s * (1 + BAND))
-    pe = (t["OptnTp"] == "PE") & (t["StrkPric"] < s) & (t["StrkPric"] >= s * (1 - BAND))
+    e = 1e-9
+    ce = (t["OptnTp"] == "CE") & (t["StrkPric"] >= s * (1 + MIN_DIST) - e)
+    pe = (t["OptnTp"] == "PE") & (t["StrkPric"] <= s * (1 - MIN_DIST) + e)
+    if MAX_DIST:
+        ce &= t["StrkPric"] <= s * (1 + MAX_DIST) + e
+        pe &= t["StrkPric"] >= s * (1 - MAX_DIST) - e
     t = t[ce | pe].join(low, on=key)
     hit = t[(t["wlow"] >= MIN_LOW) & (t["TtlTradgVol"] >= MIN_VOL)
             & (t["HghPric"] >= JUMP * t["wlow"])].copy()
