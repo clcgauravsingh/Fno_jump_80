@@ -12,6 +12,7 @@ def frames(days):
 
 def test_min_5pct_distance():
     main.MIN_DIST = 0.05   # test is written for 5%
+    main.STRIKE_STEP = None
     old = [row(1040, "CE", 10, 8), row(1060, "CE", 10, 8), row(1050, "CE", 10, 8),
            row(960, "PE", 10, 8), row(940, "PE", 10, 8), row(950, "PE", 10, 8),
            row(1100, "CE", 10, 8), row(1060, "PE", 10, 8)]
@@ -28,5 +29,13 @@ def test_min_5pct_distance():
     assert got == [(950, "PE"), (1050, "CE"), (1060, "CE")], got
     assert n == 5   # 1060CE, 1050CE, 1100CE, 940PE, 950PE pass the distance filter
 
+def test_strike_step_50():
+    main.MIN_DIST = 0.07
+    main.STRIKE_STEP = 50
+    old = [row(k, tp, 10, 8) for k, tp in [(1100, "CE"), (1075, "CE"), (1150, "CE"), (1120, "CE"), (900, "PE"), (925, "PE"), (850, "PE")]]
+    new = [row(k, tp, 15, 8) for k, tp in [(1100, "CE"), (1075, "CE"), (1150, "CE"), (1120, "CE"), (900, "PE"), (925, "PE"), (850, "PE")]]
+    n, hit = main.scan(frames([old] * 4 + [new]))
+    assert sorted(zip(hit.StrkPric, hit.OptnTp)) == [(850, "PE"), (900, "PE"), (1100, "CE"), (1150, "CE")]
+
 if __name__ == "__main__":
-    test_min_5pct_distance(); print("OK")
+    test_min_5pct_distance(); test_strike_step_50(); print("OK")
